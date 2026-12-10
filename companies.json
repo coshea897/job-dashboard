@@ -1,0 +1,8 @@
+[
+  {"name": "Opendoor", "type": "greenhouse", "slug": "opendoor"},
+  {"name": "Axon", "type": "greenhouse", "slug": "axon"},
+  {"name": "Anduril", "type": "greenhouse", "slug": "anduril"},
+  {"name": "Offerpad", "type": "greenhouse", "slug": "offerpad"},
+  {"name": "Carvana", "type": "greenhouse", "slug": "carvana"},
+  {"name": "Lucid Motors", "type": "greenhouse", "slug": "lucidmotors"}
+]
