@@ -1,6 +1,6 @@
 import re, json, html, datetime as dt, requests
 
-MIN_SALARY, MAX_FULFILLMENT_YEARS = 50000, 5
+MIN_SALARY = 50000
 COMPANIES = json.load(open("companies.json"))
 
 AREA = re.compile(r"phoenix|tempe|chandler|mesa|scottsdale|gilbert|glendale|peoria|goodyear|avondale|surprise|"
@@ -14,8 +14,11 @@ BAD_TITLE = re.compile(r"warehouse|forklift|picker|packer|material handler|order
                        r"stocker|shipping clerk|receiving|dock|production|machine operator|general labor|"
                        r"senior|sr\.|director|vp\b|vice president|head of|principal|manager|\blead\b|staff", re.I)
 BAD_DESC = re.compile(r"forklift|warehouse associate|pallet jack|lift(ing)? (up to )?\d+ ?(lbs|pounds)", re.I)
-FULFIL = re.compile(r"fulfillment|warehouse|distribution|inventory|logistics|operations|supply chain", re.I)
 YEARS = re.compile(r"(\d+)(?:\s*(?:-|to)\s*\d+)?\+?\s*(?:years|yrs)", re.I)
+OPTIONAL = re.compile(r"preferred|a plus|nice to have|bonus|ideally|desired", re.I)
+
+def utcnow():
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
 
 def clean(s):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(s or ""))).strip()
@@ -24,10 +27,12 @@ def in_area(loc):
     return bool(AREA.search(loc) and (STATE.search(loc) or re.fullmatch(r"\s*(phoenix|tempe|chandler|scottsdale|mesa)\s*", loc, re.I)))
 
 def fit(text):
-    req = max([int(m) for m in YEARS.findall(text)] or [0])
-    if req == 0: return "entry"
-    if req <= MAX_FULFILLMENT_YEARS and FULFIL.search(text): return "experience-match"
-    return None
+    """Keep only postings that do not require years of experience."""
+    for m in YEARS.finditer(text):
+        if int(m.group(1)) == 0: continue
+        near = text[max(0, m.start() - 80): m.end() + 80]
+        if not OPTIONAL.search(near): return None
+    return "entry"
 
 def salary_from_text(t):
     nums = []
@@ -56,13 +61,15 @@ def lever(c):
         loc = " | ".join([cat.get("location") or ""] + (cat.get("allLocations") or []))
         text = (j.get("descriptionPlain") or "") + " " + " ".join(clean(l.get("content")) for l in j.get("lists", []))
         sr, smin, smax = j.get("salaryRange") or {}, None, None
-        if sr.get("min") and "year" in (sr.get("interval") or "") : smin, smax = sr["min"], sr.get("max") or sr["min"]
-        posted = dt.datetime.utcfromtimestamp(j["createdAt"] / 1000).isoformat() + "Z" if j.get("createdAt") else None
+        if sr.get("min") and "year" in (sr.get("interval") or ""): smin, smax = sr["min"], sr.get("max") or sr["min"]
+        posted = None
+        if j.get("createdAt"):
+            posted = dt.datetime.fromtimestamp(j["createdAt"] / 1000, dt.timezone.utc).replace(tzinfo=None).isoformat() + "Z"
         yield {"id": f"lv-{c['slug']}-{j['id']}", "title": j.get("text", ""), "loc": loc, "url": j.get("hostedUrl"),
                "posted": posted, "text": text, "smin": smin, "smax": smax}
 
 FETCH = {"greenhouse": greenhouse, "lever": lever}
-now = dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"
+now = utcnow().isoformat(timespec="seconds") + "Z"
 path = "docs/jobs.json"
 store = {j["id"]: j for j in json.load(open(path))["jobs"]}
 
@@ -91,7 +98,7 @@ for c in COMPANIES:
     except Exception as e:
         print(f"FAILED {c['name']} ({c['slug']}): {e}")
 
-cutoff = (dt.datetime.utcnow() - dt.timedelta(days=14)).isoformat() + "Z"
+cutoff = (utcnow() - dt.timedelta(days=14)).isoformat() + "Z"
 jobs = [j for j in store.values() if j["last_seen"] >= cutoff]
 json.dump({"updated": now, "jobs": jobs}, open(path, "w"), indent=1)
 print(len(jobs), "jobs saved")
