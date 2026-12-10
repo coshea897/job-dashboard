@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supply Chain Job Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#667;--bd:#dde1e6;--ac:#2563eb;--new:#16a34a}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b1f25;--tx:#e8eaed;--mut:#9aa3ad;--bd:#2c323a;--ac:#6ea0ff;--new:#4ade80}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px;max-width:900px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}.mut{color:var(--mut);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}input,select{padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 2px;font-size:16px}.card a{color:var(--ac);text-decoration:none}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);margin:6px 6px 0 0;color:var(--mut)}
+.tag.new{color:var(--new);border-color:var(--new)}.btns{margin-top:8px}button{padding:5px 10px;border:1px solid var(--bd);background:none;color:var(--tx);border-radius:6px;cursor:pointer;margin-right:6px}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+</style></head><body>
+<h1>Supply Chain Jobs · Phoenix area</h1><div class="mut" id="meta">Loading…</div>
+<div class="bar">
+<input id="q" placeholder="Search title or company" style="flex:1;min-width:180px">
+<select id="view"><option value="open">Open</option><option value="saved">Saved</option><option value="applied">Applied</option><option value="hidden">Hidden</option></select>
+<select id="fit"><option value="">Any experience fit</option><option value="entry">Entry-level only</option><option value="experience-match">Needs my fulfillment exp.</option></select>
+<select id="sal"><option value="">All salaries</option><option value="known">Hide "not listed"</option></select>
+<select id="sort"><option value="new">Newest first</option><option value="pay">Highest pay</option></select>
+</div><div id="list"></div>
+<script>
+let jobs=[],st={};try{st=JSON.parse(localStorage.getItem("jobstate")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("jobstate",JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const topPay=j=>j.salary_max||j.salary_min||0;
+const money=n=>"$"+Math.round(n/1000)+"k";
+function pay(j){if(j.salary_type==="unknown")return"Salary not listed";const a=j.salary_min,b=j.salary_max;
+ const r=a&&b&&a!==b?money(a)+"–"+money(b):money(b||a);return r+(j.salary_type==="estimated"?" (estimated)":"")}
+function render(){
+ const q=$("q").value.toLowerCase(),v=$("view").value,f=$("fit").value,s=$("sal").value;
+ let l=jobs.filter(j=>{const x=st[j.id]||"";
+  if(v==="open"?(x==="hidden"||x==="applied"):x!==v)return false;
+  if(f&&j.fit!==f)return false;if(s==="known"&&j.salary_type==="unknown")return false;
+  return(j.title+" "+j.company).toLowerCase().includes(q)});
+ l.sort($("sort").value==="pay"?(a,b)=>topPay(b)-topPay(a):(a,b)=>b.first_seen.localeCompare(a.first_seen));
+ $("list").innerHTML=l.length?"":"<p class='mut'>Nothing here yet.</p>";
+ l.forEach(j=>{const isNew=Date.now()-new Date(j.first_seen)<864e5,x=st[j.id]||"",c=document.createElement("div");c.className="card";
+  c.innerHTML=`<h3><a href="${j.url}" target="_blank" rel="noopener"></a></h3><div class="mut"></div>
+  <span class="tag">${pay(j)}</span><span class="tag">${j.fit==="entry"?"Entry-level":"Matches your fulfillment exp."}</span>${isNew?'<span class="tag new">New</span>':""}
+  <p class="mut sn"></p><div class="btns"></div>`;
+  c.querySelector("a").textContent=j.title;c.querySelector(".mut").textContent=j.company+" · "+j.location;c.querySelector(".sn").textContent=j.snippet+"…";
+  ["saved","applied","hidden"].forEach(k=>{const b=document.createElement("button");b.textContent=k[0].toUpperCase()+k.slice(1);if(x===k)b.className="on";
+   b.onclick=()=>{st[j.id]=x===k?"":k;save();render()};c.querySelector(".btns").appendChild(b)});
+  $("list").appendChild(c)});
+}
+["q","view","fit","sal","sort"].forEach(i=>$(i).addEventListener("input",render));
+fetch("jobs.json?"+Date.now()).then(r=>r.json()).then(d=>{jobs=d.jobs;
+ $("meta").textContent=d.updated?"Updated "+new Date(d.updated).toLocaleString()+" · "+jobs.length+" matching jobs":"No data yet — run the workflow once.";render()})
+.catch(()=>$("meta").textContent="Could not load jobs.json");
+</script></body></html>
