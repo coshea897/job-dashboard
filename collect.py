@@ -13,7 +13,11 @@ SC_TITLE = re.compile(r"supply chain|procurement|purchasing|buyer|logistics|plan
 BAD_TITLE = re.compile(r"warehouse|forklift|picker|packer|material handler|order selector|loader|driver|cdl|"
                        r"stocker|shipping clerk|receiving|dock|production|machine operator|general labor|"
                        r"senior|sr\.|director|vp\b|vice president|head of|principal|manager|\blead\b|staff", re.I)
-BAD_DESC = re.compile(r"forklift|warehouse associate|pallet jack|lift(ing)? (up to )?\d+ ?(lbs|pounds)", re.I)
+BAD_DESC = re.compile(r"forklift|warehouse associate|pallet jack|lift(ing)? (up to )?\d+ ?(lbs|pounds)|"
+                      r"this is a (part[- ]time|temporary|seasonal|contract)|internship (position|opportunity|program)|"
+                      r"(part[- ]time|temporary|seasonal) position", re.I)
+NOT_FULL_TIME = re.compile(r"intern|co-?op|apprentice|part[- ]time|temporary|temp\b|seasonal|contract|contractor|"
+                           r"freelance|per diem|student|trainee", re.I)
 YEARS = re.compile(r"(\d+)(?:\s*(?:-|to)\s*\d+)?\+?\s*(?:years|yrs)", re.I)
 OPTIONAL = re.compile(r"preferred|a plus|nice to have|bonus|ideally|desired", re.I)
 
@@ -66,7 +70,7 @@ def lever(c):
         if j.get("createdAt"):
             posted = dt.datetime.fromtimestamp(j["createdAt"] / 1000, dt.timezone.utc).replace(tzinfo=None).isoformat() + "Z"
         yield {"id": f"lv-{c['slug']}-{j['id']}", "title": j.get("text", ""), "loc": loc, "url": j.get("hostedUrl"),
-               "posted": posted, "text": text, "smin": smin, "smax": smax}
+               "posted": posted, "text": text, "smin": smin, "smax": smax, "commit": cat.get("commitment") or ""}
 
 FETCH = {"greenhouse": greenhouse, "lever": lever}
 now = utcnow().isoformat(timespec="seconds") + "Z"
@@ -81,6 +85,7 @@ for c in COMPANIES:
             title, text = j["title"], j["text"]
             if not in_area(j["loc"]) or not SC_TITLE.search(title): continue
             if BAD_TITLE.search(title) or BAD_DESC.search(text): continue
+            if NOT_FULL_TIME.search(title) or NOT_FULL_TIME.search(j.get("commit", "")): continue
             f = fit(title + " " + text)
             if not f: continue
             smin, smax = j["smin"], j["smax"]
