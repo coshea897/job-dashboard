@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T21:24:52Z",
+ "updated": "2026-12-23T00:29:46Z",
  "jobs": [
   {
    "id": "gh-carvana-8464402",
@@ -15,6 +15,21 @@
    "snippet": "Parts Buyer IN PERSON HIRING EVENT - Monday, December 14th This event is only open for the Parts Buyer position only. No interviews will be hosted for other open Carvana roles on this day. This is a fully on-site position, Monday through Friday, at our corporate HQ in Tempe, Arizona. Compensation st",
    "first_seen": "2026-12-10T05:12:01Z",
    "last_seen": "2026-12-10T16:30:19Z"
+  },
+  {
+   "id": "gh-carvana-8262254",
+   "title": "Logistics/Workforce Management Application Specialist",
+   "company": "Carvana",
+   "location": "Tempe, AZ",
+   "salary_min": null,
+   "salary_max": null,
+   "salary_type": "unknown",
+   "fit": "entry",
+   "url": "https://www.carvana.com/careers/apply?gh_jid=8262254",
+   "posted": "2026-12-22T18:14:23-05:00",
+   "snippet": "About Carvana At Carvana, we\u2019re changing the way people buy and sell cars. With an ambitious vision and a fundamentally different approach designed to be fun, fast, and fair, Carvana became the fastest-growing automotive retailer in history. We expanded nationally, went public on the New York Stock ",
+   "first_seen": "2026-12-23T00:29:46Z",
+   "last_seen": "2026-12-23T00:29:46Z"
   }
  ]
 }
